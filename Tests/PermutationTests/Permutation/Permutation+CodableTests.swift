@@ -26,4 +26,23 @@ import Testing
     @Test(arguments: ["[1]", "[0,1]", "[2,0,3]", "[1,0,1]", "[-1,0]", "[1,-2]"]) func rejectsAnInvalidLine(json: String) {
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(Permutation.self, from: Data(json.utf8)) }
     }
+
+    @Test func rejectsAnOffsetWithNoRepresentableCollectionCount() throws {
+        let data: Data = Data("[\(Int.max),0]".utf8)
+        do {
+            _ = try JSONDecoder().decode(Permutation.self, from: data)
+            Issue.record("Decoding must reject Int.max as an offset.")
+        } catch DecodingError.dataCorrupted {
+            // The data is well-formed JSON but does not describe a valid permutation.
+        }
+    }
+
+    @Test func acceptsTheLargestRepresentableOffset() throws {
+        let offset: Int = Int.max - 1
+        let data: Data = Data("[\(offset),0]".utf8)
+        let decoded: Permutation = try JSONDecoder().decode(Permutation.self, from: data)
+        let constructed: Permutation = Permutation(cycles: [[offset, 0]])
+        #expect(decoded == constructed)
+        #expect(decoded.minimumCount == Int.max)
+    }
 }
