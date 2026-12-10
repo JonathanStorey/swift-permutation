@@ -6,10 +6,12 @@ import CollectionsBenchmark
 
 var benchmark: Benchmark = Benchmark(title: "Permutation")
 benchmark.registerInputGenerator(for: [Record].self) { size in
-    (0..<size).map(Record.init(rank:)).shuffled()
+    var generator = SeededGenerator(state: 42)
+    return (0..<size).map(Record.init(rank:)).shuffled(using: &generator)
 }
 benchmark.registerInputGenerator(for: [Int].self) { size in
-    Array(0..<size).shuffled()
+    var generator = SeededGenerator(state: 42)
+    return Array(0..<size).shuffled(using: &generator)
 }
 benchmark.addIdentifiedSetBenchmarks()
 benchmark.addPermutationBenchmarks()

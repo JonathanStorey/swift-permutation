@@ -1,36 +1,63 @@
 name: Benchmarks
 
-# Benchmarks take about half an hour, so they run only when started by hand from the Actions tab.
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  benchmark:
+  compare:
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Show toolchain
-        run: swift --version
-      - name: Run
-        working-directory: Benchmarks
-        run: |
-          swift build -c release
-          swift run -c release PermutationBenchmarks run results.json --cycles 3 --max-size 256k
-      - name: Draw charts
-        working-directory: Benchmarks
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install --quiet matplotlib
-          .venv/bin/python Scripts/charts.py results.json charts
-      - name: Write the comparison tables
-        working-directory: Benchmarks
-        run: python3 Scripts/tables.py results.json > tables.md && cat tables.md
-      - name: Upload benchmark results
-        if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: benchmarks
-          path: |
-            Benchmarks/results.json
-            Benchmarks/tables.md
-            Benchmarks/charts
+          fetch-depth: 0
+          path: candidate/swift-permutation
+      - name: Prepare both revisions
+        shell: bash
+        working-directory: candidate/swift-permutation
+        run: |
+          set -euo pipefail
+          main=a7d01847f26e5be695ce8ef82211e9fea31b0d91
+          baseline="$GITHUB_WORKSPACE/baseline/swift-permutation"
+          mkdir -p "$(dirname "$baseline")" "$GITHUB_WORKSPACE/results"
+          git worktree add --detach "$baseline" "$main"
+          diff -qr "$baseline/Benchmarks/Sources/PermutationBenchmarks" Benchmarks/Sources/PermutationBenchmarks || true
+          cp Benchmarks/Sources/PermutationBenchmarks/{ArrangementBenchmarks.swift,PermutationBenchmarks.swift,SeededGenerator.swift,main.swift} "$baseline/Benchmarks/Sources/PermutationBenchmarks/"
+          test "$(uname -m)" = arm64
+          {
+            uname -sm
+            sw_vers
+            swift --version
+            printf 'Baseline %s\nCandidate %s\n' "$main" "$(git rev-parse HEAD)"
+          } | tee "$GITHUB_WORKSPACE/results/environment.txt"
+      - name: Build both benchmark executables
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$GITHUB_WORKSPACE/candidate/swift-permutation/Benchmarks"
+          baseline="$GITHUB_WORKSPACE/baseline/swift-permutation/Benchmarks"
+          (cd "$candidate" && swift build -c release --product PermutationBenchmarks)
+          cp "$candidate/Package.resolved" "$baseline/Package.resolved"
+          (cd "$baseline" && swift build --disable-automatic-resolution -c release --product PermutationBenchmarks)
+          cmp "$candidate/Package.resolved" "$baseline/Package.resolved"
+          cp "$candidate/Package.resolved" "$GITHUB_WORKSPACE/results/Package.resolved"
+      - name: Run the same suite on both builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          for side in baseline candidate candidate baseline; do
+            executable="$GITHUB_WORKSPACE/$side/swift-permutation/Benchmarks/.build/release/PermutationBenchmarks"
+            "$executable" run "$GITHUB_WORKSPACE/results/$side.json" --sizes 64 1024 32768 --cycles 2 --iterations 12 --min-duration 10ms --max-duration 100ms
+          done
+      - name: Summarize
+        shell: bash
+        run: |
+          python3 "$GITHUB_WORKSPACE/candidate/swift-permutation/Benchmarks/Scripts/compare-reorders.py" "$GITHUB_WORKSPACE/results" | tee "$GITHUB_WORKSPACE/results/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: permutation-pr59-macos
+          path: results/

@@ -13,36 +13,36 @@ extension Benchmark {
         // MARK: Building and combining
 
         add(title: "Permutation inverted", input: [Int].self) { input in
-            let permutation: Permutation = Permutation.random(count: input.count)
+            let permutation: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 timer.measure { blackHole(permutation.inverted) }
             }
         }
 
         add(title: "Permutation followed(by:)", input: [Int].self) { input in
-            let first: Permutation = Permutation.random(count: input.count)
-            let second: Permutation = Permutation.random(count: input.count)
+            let first: Permutation = fixedPermutation(count: input.count)
+            let second: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 timer.measure { blackHole(first.followed(by: second)) }
             }
         }
 
         add(title: "Permutation merging(with:) identical", input: [Int].self) { input in
-            let permutation: Permutation = Permutation.random(count: input.count)
+            let permutation: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 timer.measure { blackHole(permutation.merging(with: permutation)) }
             }
         }
 
         add(title: "Permutation raised(to: 3)", input: [Int].self) { input in
-            let permutation: Permutation = Permutation.random(count: input.count)
+            let permutation: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 timer.measure { blackHole(permutation.raised(to: 3)) }
             }
         }
 
         add(title: "Permutation insert(at:) middle", input: [Int].self) { input in
-            let permutation: Permutation = Permutation.random(count: input.count)
+            let permutation: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 var copy: Permutation = permutation
                 timer.measure { copy.insert(at: input.count / 2) }
@@ -57,7 +57,7 @@ extension Benchmark {
         }
 
         add(title: "Permutation moves random", input: [Int].self) { input in
-            let permutation: Permutation = Permutation.random(count: input.count)
+            let permutation: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 var total: Int = 0
                 timer.measure { for move in permutation.moves { total &+= move.from &+ move.to } }
@@ -68,7 +68,7 @@ extension Benchmark {
         // MARK: Applying
 
         add(title: "Array<Int> apply(_:) random permutation", input: [Int].self) { input in
-            let permutation: Permutation = Permutation.random(count: input.count)
+            let permutation: Permutation = fixedPermutation(count: input.count)
             return { timer in
                 var array: [Int] = input
                 array.reserveCapacity(input.count)
@@ -87,4 +87,10 @@ extension Benchmark {
             }
         }
     }
+}
+
+
+private func fixedPermutation(count: Int) -> Permutation {
+    var generator = SeededGenerator(state: 42)
+    return Permutation.random(count: count, using: &generator)
 }
