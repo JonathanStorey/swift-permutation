@@ -169,4 +169,22 @@ import Testing
             for item in expected { #expect(dictionary[item.id] == item) }
         }
     }
+
+    @Test(arguments: [false, true])
+    func stablePartitionPreservesOrderWhenPredicateThrows(reordered: Bool) {
+        enum PredicateError: Error { case stopped }
+
+        var set: PermutableSet<Int> = PermutableSet([1, 2, 3])
+        if reordered { set.reverse() }
+        let original: [Int] = Array(set)
+
+        #expect(throws: PredicateError.stopped) {
+            try set.stablePartition { value in
+                if value == original[2] { throw PredicateError.stopped }
+                return value == original[0]
+            }
+        }
+        #expect(Array(set) == original)
+        #expect(original.allSatisfy { set.contains($0) })
+    }
 }
