@@ -13,6 +13,7 @@ extension Permutation {
     /// ```
     public subscript(destinationOf offset: Int) -> Int {
         precondition(offset >= 0, "An offset cannot be negative.")
+        let cycle: [Int] = self.cycle
         var rootPosition: Int = -1
         var root: Int = -1
         for position in cycle.indices {
@@ -35,8 +36,9 @@ extension Permutation {
     public func swapping(_ first: Int, _ second: Int) -> Permutation {
         precondition(first >= 0 && second >= 0, "An offset cannot be negative.")
         guard first != second else { return self }
-        let firstBlock: Range<Int>? = block(containing: first)
-        let secondBlock: Range<Int>? = block(containing: second)
+        let cycle: [Int] = self.cycle
+        let firstBlock: Range<Int>? = Self.block(containing: first, in: cycle)
+        let secondBlock: Range<Int>? = Self.block(containing: second, in: cycle)
         var replaced: [[Int]] = []
         if let block: Range<Int> = firstBlock, block == secondBlock {
             let length: Int = block.count
@@ -47,7 +49,7 @@ extension Permutation {
             replaced.append((low..<high).map { cycle[block.lowerBound + $0] })
             replaced.append((high..<(low + length)).map { cycle[block.lowerBound + $0 % length] })
         } else {
-            replaced.append(rotated(firstBlock, toStartAt: first) + rotated(secondBlock, toStartAt: second))
+            replaced.append(Self.rotated(firstBlock, toStartAt: first, in: cycle) + Self.rotated(secondBlock, toStartAt: second, in: cycle))
         }
         var removed: [Range<Int>] = [firstBlock, secondBlock].compactMap { $0 }.sorted { $0.lowerBound < $1.lowerBound }
         if removed.count == 2, removed[0] == removed[1] { removed.removeLast() }
@@ -83,7 +85,7 @@ extension Permutation {
     }
 
     /// The positions on the line of the cycle holding `offset`, or `nil` when the offset is a fixed point.
-    func block(containing offset: Int) -> Range<Int>? {
+    private static func block(containing offset: Int, in cycle: [Int]) -> Range<Int>? {
         var blockStart: Int = 0
         var root: Int = -1
         var found: Bool = false
@@ -99,7 +101,7 @@ extension Permutation {
     }
 
     /// The cycle at `block` read starting from `offset`, or just `[offset]` for a fixed point.
-    func rotated(_ block: Range<Int>?, toStartAt offset: Int) -> [Int] {
+    private static func rotated(_ block: Range<Int>?, toStartAt offset: Int, in cycle: [Int]) -> [Int] {
         guard let block: Range<Int> = block else { return [offset] }
         let start: Int = cycle[block].firstIndex(of: offset)!
         return Array(cycle[start..<block.upperBound] + cycle[block.lowerBound..<start])
