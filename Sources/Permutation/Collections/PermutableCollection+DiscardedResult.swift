@@ -5,17 +5,16 @@
 // The package's collections reorder a table of 4-byte offsets. Each reorder on `PermutableCollection` returns the
 // `Permutation` it applied, and building that permutation can cost as much as the reorder itself.
 //
-// - Each collection here also declares the same reorders returning nothing. Swift picks these when a call discards its
-//   result, so `set.move(from: 0, to: 9)` rewrites the offsets directly and builds no permutation.
-// - A call whose result is used as a `Permutation`, as in `let undo: Permutation = set.move(from: 0, to: 9).inverted`,
-//   still gets the version that returns it.
+// - Single-element moves, reversals and rotations update offsets directly and return a permutation that builds cycles on demand.
+// - The other reorders also have overloads that rewrite offsets directly when the caller discards the result.
 // - The two always produce the same order. Shuffles draw from the generator exactly as `Array.shuffle(using:)` does.
 
 public extension Arrangement {
 
-    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func move(from source: Int, to destination: Int) {
+    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func move(from source: Int, to destination: Int) -> Permutation {
         offsets.moveOffset(from: source, to: destination)
+        return source == destination ? Permutation() : Permutation(deferred: .move, source, destination)
     }
 
     /// Moves the elements at the given offsets to just before the element at the destination offset, keeping their relative order. Only the offsets between the moved elements and the destination are rewritten. Ask for a `Permutation` result to get the one applied.
@@ -23,14 +22,18 @@ public extension Arrangement {
         offsets.moveOffsets(from: source, to: destination)
     }
 
-    /// Reverses the order in place by reversing the offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func reverse() {
+    /// Reverses the order in place by reversing the offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func reverse() -> Permutation {
+        let total: Int = offsets.count
         offsets.reverseOffsets()
+        return total < 2 ? Permutation() : Permutation(deferred: .reverse, total)
     }
 
-    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func rotate(toStartAt newStart: Int) {
+    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Returns the permutation applied.
+    @inlinable @discardableResult mutating func rotate(toStartAt newStart: Int) -> Permutation {
+        let total: Int = offsets.count
         offsets.rotateOffsets(toStartAt: newStart)
+        return newStart == 0 || newStart == total ? Permutation() : Permutation(deferred: .rotate, total, newStart)
     }
 
     /// Shuffles the order uniformly at random by shuffling the offsets. Ask for a `Permutation` result to get the one applied.
@@ -69,9 +72,10 @@ public extension Arrangement where Element: Comparable {
 
 public extension PermutableSet {
 
-    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func move(from source: Int, to destination: Int) {
+    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func move(from source: Int, to destination: Int) -> Permutation {
         offsets.moveOffset(from: source, to: destination)
+        return source == destination ? Permutation() : Permutation(deferred: .move, source, destination)
     }
 
     /// Moves the elements at the given offsets to just before the element at the destination offset, keeping their relative order. Only the offsets between the moved elements and the destination are rewritten. Ask for a `Permutation` result to get the one applied.
@@ -79,14 +83,18 @@ public extension PermutableSet {
         offsets.moveOffsets(from: source, to: destination)
     }
 
-    /// Reverses the order in place by reversing the offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func reverse() {
+    /// Reverses the order in place by reversing the offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func reverse() -> Permutation {
+        let total: Int = offsets.count
         offsets.reverseOffsets()
+        return total < 2 ? Permutation() : Permutation(deferred: .reverse, total)
     }
 
-    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func rotate(toStartAt newStart: Int) {
+    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Returns the permutation applied.
+    @inlinable @discardableResult mutating func rotate(toStartAt newStart: Int) -> Permutation {
+        let total: Int = offsets.count
         offsets.rotateOffsets(toStartAt: newStart)
+        return newStart == 0 || newStart == total ? Permutation() : Permutation(deferred: .rotate, total, newStart)
     }
 
     /// Shuffles the order uniformly at random by shuffling the offsets. Ask for a `Permutation` result to get the one applied.
@@ -125,9 +133,10 @@ public extension PermutableSet where Element: Comparable {
 
 public extension IdentifiedSet {
 
-    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func move(from source: Int, to destination: Int) {
+    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func move(from source: Int, to destination: Int) -> Permutation {
         offsets.moveOffset(from: source, to: destination)
+        return source == destination ? Permutation() : Permutation(deferred: .move, source, destination)
     }
 
     /// Moves the elements at the given offsets to just before the element at the destination offset, keeping their relative order. Only the offsets between the moved elements and the destination are rewritten. Ask for a `Permutation` result to get the one applied.
@@ -135,14 +144,18 @@ public extension IdentifiedSet {
         offsets.moveOffsets(from: source, to: destination)
     }
 
-    /// Reverses the order in place by reversing the offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func reverse() {
+    /// Reverses the order in place by reversing the offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func reverse() -> Permutation {
+        let total: Int = offsets.count
         offsets.reverseOffsets()
+        return total < 2 ? Permutation() : Permutation(deferred: .reverse, total)
     }
 
-    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func rotate(toStartAt newStart: Int) {
+    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Returns the permutation applied.
+    @inlinable @discardableResult mutating func rotate(toStartAt newStart: Int) -> Permutation {
+        let total: Int = offsets.count
         offsets.rotateOffsets(toStartAt: newStart)
+        return newStart == 0 || newStart == total ? Permutation() : Permutation(deferred: .rotate, total, newStart)
     }
 
     /// Shuffles the order uniformly at random by shuffling the offsets. Ask for a `Permutation` result to get the one applied.
@@ -181,9 +194,10 @@ public extension IdentifiedSet where Element: Comparable {
 
 public extension PermutableDictionary {
 
-    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func move(from source: Int, to destination: Int) {
+    /// Moves the element at the source position to the destination position, shifting the elements between them with one block copy of their offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func move(from source: Int, to destination: Int) -> Permutation {
         offsets.moveOffset(from: source, to: destination)
+        return source == destination ? Permutation() : Permutation(deferred: .move, source, destination)
     }
 
     /// Moves the elements at the given offsets to just before the element at the destination offset, keeping their relative order. Only the offsets between the moved elements and the destination are rewritten. Ask for a `Permutation` result to get the one applied.
@@ -191,14 +205,18 @@ public extension PermutableDictionary {
         offsets.moveOffsets(from: source, to: destination)
     }
 
-    /// Reverses the order in place by reversing the offsets. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func reverse() {
+    /// Reverses the order in place by reversing the offsets. Returns the permutation applied.
+    @inlinable @discardableResult mutating func reverse() -> Permutation {
+        let total: Int = offsets.count
         offsets.reverseOffsets()
+        return total < 2 ? Permutation() : Permutation(deferred: .reverse, total)
     }
 
-    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Ask for a `Permutation` result to get the one applied.
-    @inlinable mutating func rotate(toStartAt newStart: Int) {
+    /// Rotates the order so the element at the given position comes first, by copying its offsets into a new table in two blocks. Returns the permutation applied.
+    @inlinable @discardableResult mutating func rotate(toStartAt newStart: Int) -> Permutation {
+        let total: Int = offsets.count
         offsets.rotateOffsets(toStartAt: newStart)
+        return newStart == 0 || newStart == total ? Permutation() : Permutation(deferred: .rotate, total, newStart)
     }
 
     /// Shuffles the order uniformly at random by shuffling the offsets. Ask for a `Permutation` result to get the one applied.

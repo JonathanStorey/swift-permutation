@@ -30,6 +30,26 @@ extension Benchmark {
             }
         }
 
+        func recorded(
+            _ title: String,
+            _ reorder: @escaping (inout Arrangement<Record>) -> Permutation
+        ) {
+            arranged("\(title), save result") { arrangement in
+                blackHole(reorder(&arrangement))
+            }
+            arranged("\(title), undo") { arrangement in
+                let change: Permutation = reorder(&arrangement)
+                arrangement.apply(change.inverted)
+            }
+        }
+
+        recorded("reverse()") { $0.reverse() }
+        recorded("rotate by a third") { $0.rotate(toStartAt: $0.count / 3) }
+        recorded("move first to last") {
+            guard !$0.isEmpty else { return Permutation() }
+            return $0.move(from: 0, to: $0.count - 1)
+        }
+
         arranged("sort(by:)") { $0.sort { $0.rank < $1.rank } }
         array("sort(by:)") { $0.sort { $0.rank < $1.rank } }
 

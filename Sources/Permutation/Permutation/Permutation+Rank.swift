@@ -318,6 +318,7 @@ extension Permutation {
 
     /// The line over `0..<count` with every fixed point written in as its own cycle, just before the first cycle whose largest offset is larger. The result lists every offset below `count` once.
     @usableFromInline func foataWord(count: Int) -> [Int] {
+        let cycle: [Int] = self.cycle
         var isMoved: [Bool] = [Bool](repeating: false, count: count)
         for offset in cycle { isMoved[offset] = true }
         var word: [Int] = []

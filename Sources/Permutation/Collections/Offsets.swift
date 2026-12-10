@@ -109,14 +109,30 @@ extension Offsets: PermutableCollection {
 
     /// Applies the permutation by rotating each cycle of the order through one carried offset, leaving the table untouched. The bounds check runs only at each cycle's largest offset, since in Foata form no other offset can be out of range when those are in range, so the rotation itself reads and writes the buffer unchecked.
     @inlinable mutating func apply(_ permutation: Permutation) {
-        guard !permutation.cycle.isEmpty else { return }
+        if let (operation, first, second) = permutation.deferredReorder {
+            switch operation {
+            case .move:
+                moveOffset(from: first, to: second)
+                return
+            case .reverse where first == count:
+                reverseOffsets()
+                return
+            case .rotate where first == count:
+                rotateOffsets(toStartAt: second)
+                return
+            default:
+                precondition(first <= count, "Every offset in the cycle must be within the collection.")
+            }
+        }
+        let cycle: [Int] = permutation.cycle
+        guard !cycle.isEmpty else { return }
         materialize()
-        if applyAsShift(permutation.cycle) { return }
+        if applyAsShift(cycle) { return }
         storedSources.withUnsafeMutableBufferPointer { buffer in
             let count: Int = buffer.count
             var start: Int = -1
             var carried: Int32 = 0
-            for offset in permutation.cycle {
+            for offset in cycle {
                 if offset > start {
                     precondition(offset < count, "Every offset in the cycle must be within the collection.")
                     if start >= 0 { buffer[start] = carried }
