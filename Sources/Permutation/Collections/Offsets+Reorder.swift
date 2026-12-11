@@ -68,11 +68,13 @@ extension Offsets {
         storedSources.shuffle(using: &generator)
     }
 
-    /// Sorts the offsets by comparing the storage offsets they show, keeping the current order of equal elements.
+    /// Sorts the offsets by comparing the storage offsets they show, keeping the current order of equal elements. It sorts a copy and adopts it only once sorting finishes, so a comparison that throws leaves the order as it was.
     @inlinable mutating func sortOffsets(by areInIncreasingOrder: (Int, Int) throws -> Bool) rethrows {
         guard count > 1 else { return }
         materialize()
-        try storedSources.sort { try areInIncreasingOrder(Int($0), Int($1)) }
+        var sorted: [Int32] = storedSources
+        try sorted.sort { try areInIncreasingOrder(Int($0), Int($1)) }
+        storedSources = sorted
     }
 
     /// Rewrites the offsets so the one at each position comes from the given source position.

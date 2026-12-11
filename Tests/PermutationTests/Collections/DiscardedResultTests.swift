@@ -187,4 +187,24 @@ import Testing
         #expect(Array(set) == original)
         #expect(original.allSatisfy { set.contains($0) })
     }
+
+    @Test(arguments: [false, true])
+    func dictionarySortPreservesOrderWhenComparisonThrows(reordered: Bool) {
+        enum ComparisonError: Error { case stopped }
+
+        var dictionary: PermutableDictionary<Int, Int> = PermutableDictionary(uniqueKeysWithValues: (0..<40).map { ($0, ($0 * 17) % 40) })
+        if reordered { dictionary.reverse() }
+        let original: [Int] = dictionary.map(\.key)
+
+        var comparisons: Int = 0
+        #expect(throws: ComparisonError.stopped) {
+            try dictionary.sort { first, second in
+                comparisons += 1
+                if comparisons == 60 { throw ComparisonError.stopped }
+                return first.value < second.value
+            }
+        }
+        #expect(dictionary.map(\.key) == original)
+        #expect(original.allSatisfy { dictionary[$0] == ($0 * 17) % 40 })
+    }
 }
