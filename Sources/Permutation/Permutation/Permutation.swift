@@ -25,12 +25,12 @@ public struct Permutation: Hashable, Sendable {
 
     /// Creates a permutation from cycles in any order and any rotation, where the element at each offset moves to the next offset in its cycle and the last moves to the first. Cycles of one offset are fixed points and are dropped.
     ///
-    /// The cycles must not share an offset, and no offset can be negative.
+    /// The cycles must not share an offset, and each offset must be in `0..<Int.max`.
     public init(cycles: [[Int]]) {
         var seen: Set<Int> = []
         for cycle in cycles {
             for offset in cycle {
-                precondition(offset >= 0, "An offset cannot be negative.")
+                precondition((0..<Int.max).contains(offset), "An offset must be nonnegative and less than Int.max.")
                 precondition(seen.insert(offset).inserted, "Cycles must not share an offset.")
             }
         }

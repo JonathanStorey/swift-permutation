@@ -118,19 +118,22 @@ extension Offsets {
 
     /// Moves the offsets whose storage offsets satisfy the predicate after those that do not, keeping the relative order within each group, and returns the position of the first moved offset.
     @inlinable mutating func partitionOffsets(by belongsInSecondPartition: (Int) throws -> Bool) rethrows -> Int {
-        materialize()
-        var second: [Int32] = []
+        let total: Int = count
+        var partitioned: [Int32] = [Int32](repeating: 0, count: total)
         var kept: Int = 0
-        for position in 0..<count {
-            let source: Int32 = storedSources[position]
-            if try belongsInSecondPartition(Int(source)) {
-                second.append(source)
+        var secondStart: Int = total
+        for position in 0..<total {
+            let source: Int = self[position]
+            if try belongsInSecondPartition(source) {
+                secondStart -= 1
+                partitioned[secondStart] = Int32(source)
             } else {
-                storedSources[kept] = source
+                partitioned[kept] = Int32(source)
                 kept += 1
             }
         }
-        storedSources.replaceSubrange(kept..., with: second)
+        partitioned[secondStart...].reverse()
+        adopt(sources: partitioned)
         return kept
     }
 }
