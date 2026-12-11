@@ -19,6 +19,14 @@ import Testing
         #expect(Int(exactly: Permutation.Rank(Int.max)) == Int.max)
     }
 
+    @Test func theExtremesOfIntRoundTrip() {
+        #expect(Int(exactly: Permutation.Rank(Int.min)) == Int.min)
+        #expect(Int(exactly: Permutation.Rank(Int.min + 1)) == Int.min + 1)
+        #expect(Permutation.Rank(Int.min).description == String(Int.min))
+        #expect(Int(exactly: Permutation.Rank(Int.max) + 1) == nil)
+        #expect(Int(exactly: Permutation.Rank(Int.min) - 1) == nil)
+    }
+
     @Test func arithmeticMatchesIntegers() {
         var generator: SeededGenerator = SeededGenerator(state: 55)
         for _ in 0..<500 {

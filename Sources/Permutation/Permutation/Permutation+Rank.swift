@@ -187,16 +187,17 @@ extension Permutation.Rank: SignedNumeric {
 
 public extension Int {
 
-    /// The rank as an `Int`, or nil when it does not fit, which happens for the places of permutations that move offsets past the first 20. Read with Horner's rule from the top digit down.
+    /// The rank as an `Int`, or nil when it does not fit, which happens for the places of permutations that move offsets past the first 20. Read with Horner's rule from the top digit down, accumulating toward the rank's sign so `Int.min`, whose magnitude no `Int` holds, still fits.
     init?(exactly code: Permutation.Rank) {
+        let sign: Int = code.isNegative ? -1 : 1
         var value: Int = 0
         for index in code.digits.indices.reversed() {
-            let (sum, sumOverflow): (Int, Bool) = value.addingReportingOverflow(code.digits[index])
+            let (sum, sumOverflow): (Int, Bool) = value.addingReportingOverflow(sign * code.digits[index])
             let (product, productOverflow): (Int, Bool) = sum.multipliedReportingOverflow(by: index + 1)
             guard !sumOverflow && !productOverflow else { return nil }
             value = product
         }
-        self = code.isNegative ? -value : value
+        self = value
     }
 }
 
